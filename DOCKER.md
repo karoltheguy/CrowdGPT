@@ -76,8 +76,29 @@ for that family's GPUs, plus the client. Images are published for each client re
 | `rocm-<family>-test` | Pre-release builds for testing. Not for normal use. |
 | `rocm-base-<family>-<hash>` | PyTorch and bitsandbytes only, without the client. Used to build the others. |
 
-Compose builds the image locally, so start a prebuilt image with `docker run` or
-`podman run`. The command applies the same settings as `docker-compose.rocm.yml`:
+To run one with Compose, use `docker-compose.rocm-prebuilt.yml` on its own (it does not
+combine with `docker-compose.yml`, and it also works copied out of the repository):
+
+```bash
+docker compose -f docker-compose.rocm-prebuilt.yml up -d
+# podman-compose ignores the ipc key, so pass it yourself:
+podman-compose --podman-run-args=--ipc=host -f docker-compose.rocm-prebuilt.yml up -d
+```
+
+Set `CROWDGPT_IMAGE` (in `.env` or the shell) to pick another family or pin a release, e.g.
+`ghcr.io/vxtzq/crowdgpt:rocm-gfx120x-4.11-b12`. The file fixes the project name to
+`crowdgpt`, so it reuses the `crowdgpt_crowdgpt-data` volume of an existing Compose install.
+
+This file uses bridge networking rather than host networking, so it also runs rootless.
+With `CROWDGPT_WEB=1` the web UI listens on `0.0.0.0` inside the container and is published
+on the host's `127.0.0.1:8765` only. Since that bind is not loopback,
+`CROWDGPT_WEB_AUTH=auto` asks for a token: open the `[web] open http://localhost:8765/?token=…`
+link from the logs. To reach it from your LAN, set `CROWDGPT_WEB_PUBLISH=0.0.0.0` and list
+the name or address you open it by in `CROWDGPT_WEB_ALLOWED_HOSTS`. Ignore the
+`[web] on your network:` log line; it shows the container's internal address.
+
+Without Compose, start it with `docker run` or `podman run`. The command applies the same
+settings as `docker-compose.rocm.yml`:
 
 ```bash
 docker run -d --init --name crowdgpt --pull=always \
